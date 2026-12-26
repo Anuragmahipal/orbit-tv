@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>TV notes</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#000000"><meta name="robots" content="noindex">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:dark;--ease:cubic-bezier(.22,1,.36,1)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100dvh;background:#000;color:#fff;font:500 16px/1.45 "Instrument Sans",system-ui,sans-serif}
+main{width:min(100%,540px);margin:auto;padding:max(22px,env(safe-area-inset-top)) 18px max(24px,env(safe-area-inset-bottom))}
+button{font:inherit;color:inherit;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .3s var(--ease),background .2s,color .2s}
+button:active{transform:scale(.95)}
+button:focus-visible,textarea:focus-visible{outline:3px solid #ff9a5c;outline-offset:3px}
+header{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:16px}
+h1{margin:0;font-size:34px;line-height:1.1;letter-spacing:-.03em;font-weight:600}
+#state{font-size:15px;color:#a9a9b0;text-align:right}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.tabs button{height:46px;padding:0 12px;border-radius:23px;background:#242427;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tabs .sel{background:#fff;color:#000}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);padding:4px;border-radius:26px;background:#1a1a1d;margin-bottom:12px}
+.seg button{height:46px;border-radius:22px;background:none;font-weight:600;color:#a9a9b0}.seg .sel{background:#3a3a3f;color:#fff}
+textarea{display:block;width:100%;height:min(46dvh,330px);resize:none;border:0;border-radius:24px;background:#1a1a1d;color:#fff;font:500 21px/1.4 "Instrument Sans",system-ui,sans-serif;padding:18px}
+#sheet{display:block;width:100%;aspect-ratio:4/3;border-radius:24px;background:#1a1a1d;touch-action:none;cursor:crosshair}
+#sheet path{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.row{display:flex;justify-content:space-between;gap:8px;margin-top:12px}
+.ink{flex:1;height:50px;padding:0;border-radius:25px;background:none;display:grid;place-items:center}
+.ink i{width:30px;height:30px;border-radius:50%;background:var(--c);transition:transform .35s var(--ease)}.ink.sel{background:#2c2c30}.ink.sel i{transform:scale(1.2)}
+.act{flex:1;height:48px;border-radius:24px;background:#242427}
+#q{height:auto;min-height:104px;max-height:200px}
+#ask .go{width:100%;margin-top:12px}#ask .go:disabled{background:#3a3a3f;color:#a9a9b0;cursor:default}
+.tries{display:grid;gap:8px;margin-top:20px}.tries button{min-height:46px;padding:10px 18px;border-radius:23px;background:#1a1a1d;text-align:left;color:#d6d6db}
+#reply{margin:20px 4px 0;font-size:21px;line-height:1.4;min-height:1.4em;overflow-wrap:anywhere}
+.hint{margin:18px 4px 0;font-size:15px;color:#a9a9b0;overflow-wrap:anywhere}
+.link{padding:0;background:none;color:#fff;text-decoration:underline;text-underline-offset:3px}
+#gate{min-height:80dvh;display:grid;align-content:center;gap:16px}#gate p{margin:0;color:#c2c2c8;max-width:36ch;overflow-wrap:anywhere}
+.go{justify-self:start;height:52px;padding:0 26px;border-radius:26px;background:#fff;color:#000;font-weight:600}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body><main>
+<section id="gate"><h1 id="gtitle">TV notes</h1><p id="gtext">Loading</p><button class="go" id="enter" hidden>Sign in with Google</button></section>
+<section id="app" hidden>
+<header><h1>TV notes</h1><span id="state" role="status"></span></header>
+<div class="tabs" id="tabs"></div>
+<div class="seg" id="seg"><button>Write</button><button>Draw</button><button>Ask</button></div>
+<div id="write"><textarea id="pad" maxlength="500" aria-label="Note text" placeholder="Write something for the TV"></textarea><div class="row"><button class="act" id="wipe">Clear text</button></div></div>
+<div id="draw"><svg id="sheet" viewBox="0 0 400 300" role="img" aria-label="Drawing area"></svg><div class="row" id="inks"></div><div class="row"><button class="act" id="thick"></button><button class="act" id="undo">Undo</button><button class="act" id="clear">Clear</button></div></div>
+<div id="ask" hidden><textarea id="q" maxlength="200" rows="3" enterkeyhint="send" aria-label="Your request" placeholder="What should the TV do?"></textarea><button class="go" id="send" disabled>Send to the TV</button><p id="reply" role="status"></p><div class="tries" id="tries"></div></div>
+<p class="hint"><span id="help"></span> <button class="link" id="leave">Sign out</button></p>
+</section></main>
+<script type="module">
+const $=i=>document.getElementById(i),demo=location.hostname==='localhost'&&location.hash==='#demo';
+const config=demo?{}:(await import('./config.js')).default;
+const notes=[0,1,2].map(()=>({t:'',s:[]}));let n=0,store=null,undo=[],touched=0,ready=false;
+
+// ---- drawing
+const path=p=>{if(p.length<=4)return `M${p[0]} ${p[1]}L${p[p.length-2]+.1} ${p[p.length-1]}`;let d=`M${p[0]} ${p[1]}`;const sharp=p.length<30;
+ for(let i=2;i<p.length-2;i+=2)d+=sharp?`L${p[i]} ${p[i+1]}`:`Q${p[i]} ${p[i+1]} ${(p[i]+p[i+2])/2} ${(p[i+1]+p[i+3])/2}`;return d+`L${p[p.length-2]} ${p[p.length-1]}`};
+const line=k=>{const e=document.createElementNS('http://www.w3.org/2000/svg','path');e.setAttribute('d',path(k[2]));e.setAttribute('stroke',k[0]);e.setAttribute('stroke-width',k[1]);return e};
+const good=k=>Array.isArray(k)&&/^#[0-9a-f]{6}$/i.test(k[0])&&k[1]>0&&Array.isArray(k[2])&&k[2].length>1&&k[2].every(Number.isFinite);
+const paint=()=>$('sheet').replaceChildren(...notes[n].s.map(line));
+const tabs=()=>$('tabs').replaceChildren(...notes.map((x,i)=>{const b=document.createElement('button');b.textContent=x.t.trim().split('\n')[0]||(x.s.length?'Doodle':'Note '+(i+1));b.className=i===n?'sel':'';b.onclick=()=>{flush();n=i;undo=[];show();store.set('pin',i).catch(fail)};return b}));
+const show=()=>{if($('pad').value!==notes[n].t)$('pad').value=notes[n].t;paint();tabs()};
+
+// ---- saving: at most four times a second, always ending on the latest version
+const say=t=>$('state').textContent=t,fail=()=>say('Not saved. Check your internet');
+let timer=0,pending=null;
+const flush=()=>{clearTimeout(timer);timer=0;if(pending===null)return;const i=pending;pending=null;
+ say('Sending');store.set('notes/n'+i,{t:notes[i].t,s:JSON.stringify(notes[i].s),at:Date.now()}).then(()=>{if(pending===null)say('On the TV')}).catch(fail);store.set('pin',i).catch(()=>{})};
+const save=()=>{touched=Date.now();pending=n;if(!timer)timer=setTimeout(flush,250)};
+addEventListener('pagehide',flush);
+
+$('pad').addEventListener('input',()=>{notes[n].t=$('pad').value;tabs();save()});
+$('wipe').onclick=()=>{notes[n].t='';show();save()};
+const mode=m=>{['write','draw','ask'].forEach((id,i)=>{$(id).hidden=i!==m;const b=$('seg').children[i];b.className=i===m?'sel':'';b.setAttribute('aria-pressed',i===m)});$('tabs').hidden=m===2;
+ $('help').textContent=m===2?'Your request and the names of the apps on the TV go to Google Gemini, on its free plan, and Google may use them to improve its products. Notes and drawings are not sent. Use the microphone on your keyboard to speak.':'The note you have open here is the one on the TV. A note can have words and a drawing.'};
+[...$('seg').children].forEach((b,i)=>b.onclick=()=>mode(i));mode(1);
+
+// ---- ask: the TV answers with the time of the question it answered
+let asked=0,sending=false,late=0,latest=null;
+const told=t=>$('reply').textContent=t,able=()=>$('send').disabled=sending||!$('q').value.trim();
+const ask=async()=>{const q=$('q').value.trim().replace(/\s+/g,' ').slice(0,200);if(!q||sending)return;sending=true;asked=0;able();told('Asking');$('q').blur();clearTimeout(late);
+ try{asked=await store.ask(q);if(latest?.at===asked)return answered(latest);late=setTimeout(()=>{sending=false;able();told('No answer from the TV yet. Press Home on the TV remote and it will run, if you do it within two minutes.')},14000)}catch{sending=false;able();told('Not sent. Check your internet and try again.')}};
+const answered=a=>{latest=a||latest;if(!asked||a?.at!==asked)return;clearTimeout(late);asked=0;sending=false;$('q').value='';able();told(String(a.say||''))};
+$('q').addEventListener('input',able);$('q').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();ask()}});$('send').onclick=ask;
+$('tries').replaceChildren(...['Something funny for tonight','Arijit Singh songs','Open Netflix'].map(t=>{const b=document.createElement('button');b.textContent=t;b.onclick=()=>{if(sending)return;$('q').value=t;able();ask()};return b}));
+const inks=[['#ffffff','White'],['#ffd54a','Yellow'],['#ff7d9c','Pink'],['#6cc7ff','Blue'],['#7be495','Green'],['#ff9a5c','Orange']];let pen=inks[0][0],fat=false,cur=null,el=null;
+const pens=()=>{$('inks').replaceChildren(...inks.map(([c,name])=>{const b=document.createElement('button');b.className='ink'+(c===pen?' sel':'');b.style.setProperty('--c',c);b.setAttribute('aria-label',name);b.setAttribute('aria-pressed',c===pen);b.append(document.createElement('i'));b.onclick=()=>{pen=c;pens()};return b}));$('thick').textContent=fat?'Thick pen':'Thin pen'};pens();
+$('thick').onclick=()=>{fat=!fat;pens()};
+const at=e=>{const b=$('sheet').getBoundingClientRect(),q=(v,m)=>Math.round(Math.max(4,Math.min(m-4,v)));return[q((e.clientX-b.left)/b.width*400,400),q((e.clientY-b.top)/b.height*300,300)]};
+const keep=()=>{undo.push(notes[n].s.slice());if(undo.length>60)undo.shift()};
+$('sheet').addEventListener('pointerdown',e=>{if(cur)return;e.preventDefault();if(notes[n].s.length>=400){say('This drawing is full. Clear it to go on');return}try{$('sheet').setPointerCapture(e.pointerId)}catch{}keep();cur=[pen,fat?14:6,at(e)];notes[n].s.push(cur);el=line(cur);$('sheet').append(el);save()});
+$('sheet').addEventListener('pointermove',e=>{if(!cur)return;const all=e.getCoalescedEvents?.()??[];for(const x of all.length?all:[e]){const[a,b]=at(x),p=cur[2],l=p.length;if(l<2000&&Math.hypot(a-p[l-2],b-p[l-1])>2.5)p.push(a,b)}el.setAttribute('d',path(cur[2]));save()});
+const lift=()=>{if(!cur)return;cur=null;tabs();save()};$('sheet').addEventListener('pointerup',lift);$('sheet').addEventListener('pointercancel',lift);
+$('undo').onclick=()=>{if(undo.length)notes[n].s=undo.pop();else if(notes[n].s.length)notes[n].s=notes[n].s.slice(0,-1);else return;show();save()};
+$('clear').onclick=()=>{if(!notes[n].s.length)return;keep();notes[n].s=[];show();save()};
+
+// ---- changes from another phone or the TV
+const receive=v=>{
+ const mine=Date.now()-touched<2500||cur;
+ [0,1,2].forEach(i=>{if(mine&&i===n)return;const x=v?.notes?.['n'+i];let s=[];try{s=JSON.parse(x?.s||'[]').filter(good)}catch{}notes[i]={t:String(x?.t||''),s}});
+ if(!ready){ready=true;if([0,1,2].includes(v?.pin))n=v.pin;$('gate').hidden=true;$('app').hidden=false;say('Connected')}
+ show();answered(v?.answer)};
+
+// ---- sign in
+const gate=(title,text,label,act)=>{$('app').hidden=true;$('gate').hidden=false;$('gtitle').textContent=title;$('gtext').textContent=text;$('enter').hidden=!label;$('enter').textContent=label||'';$('enter').onclick=act};
+if(demo){const db={notes:{},pin:0};window.sent=[];store={set:async(k,v)=>{sent.push([k,v]);if(k==='pin')db.pin=v;else db.notes[k.slice(6)]=v},ask:async q=>{const at=Date.now();sent.push(['ask',q]);setTimeout(()=>{db.answer={at,say:'Here are three funny options for tonight.'};receive(db)},900);return at}};receive(db)}
+else try{
+ const V='https://www.gstatic.com/firebasejs/13.5.1/firebase-',[{initializeApp},A,D]=await Promise.all(['app','auth','database'].map(m=>import(V+m+'.js')));
+ const app=initializeApp(config),auth=A.getAuth(app),db=D.getDatabase(app);let stop=null;
+ store={set:(k,v)=>D.set(D.ref(db,'orbit/'+k),v),ask:async q=>{const r=D.ref(db,'orbit/ask');await D.set(r,{q,at:D.serverTimestamp()});return(await D.get(r)).val().at}};
+ $('leave').onclick=()=>{flush();A.signOut(auth)};
+ const login=()=>A.signInWithPopup(auth,new A.GoogleAuthProvider()).catch(e=>{if(!/popup-closed|cancelled/.test(e.code))$('gtext').textContent='Sign-in did not work ('+e.code+'). Try again.'});
+ A.onAuthStateChanged(auth,u=>{stop?.();stop=null;ready=false;
+  if(!u)return gate('TV notes','Write or draw here and it appears on the TV at home.','Sign in with Google',login);
+  gate('TV notes','Connecting to the TV');
+  stop=D.onValue(D.ref(db,'orbit'),s=>receive(s.val()),()=>gate('Not approved yet','This account cannot write on the TV. Send this code to the owner to be added: '+u.uid,'Use another account',()=>A.signOut(auth)))});
+ D.onValue(D.ref(db,'.info/connected'),s=>{if(ready)say(s.val()?'Connected':'Offline')});
+}catch{gate('No connection','The notepad could not load. Check your internet.','Try again',()=>location.reload())}
+</script></body></html>

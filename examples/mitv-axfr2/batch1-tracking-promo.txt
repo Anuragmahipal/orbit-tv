@@ -1,0 +1,7 @@
+com.miui.tv.analytics            # Xiaomi analytics
+com.xiaomi.statistic             # Xiaomi statistics uploader
+com.mitv.tvhome.oemtab           # "Mi Home" tab inside Google TV
+com.mitv.tvhome.michannel        # recommendation rows
+com.mitv.tvhome.mitvplus         # Mi TV+ channels
+com.google.android.feedback      # Google feedback
+com.google.android.partnersetup  # Google partner setup

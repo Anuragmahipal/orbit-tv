@@ -1,0 +1,2 @@
+com.google.android.tungsten.setupwraith   # setup wizard; its RecoveryActivity would grab Home
+com.google.android.apps.tv.launcherx      # Google TV home

@@ -1,0 +1,24 @@
+# Private to each home. Never commit these.
+/photos/
+/tvs/
+/tv.txt
+/gemini.key
+*.keystore
+/launcher/app/assets/orbit.json
+/launcher/app/assets/family/
+/launcher/app/assets/intro/
+/notepad/public/config.js
+/notepad/database.rules.json
+/notepad/.firebaserc
+.firebase/
+users.json
+.claude/settings.local.json
+/.claude/skills/android-tv-setup/
+
+# Downloaded or built
+/tools
+/launcher/build/
+*.apk
+*.idsig
+*-debug.log
+__pycache__/

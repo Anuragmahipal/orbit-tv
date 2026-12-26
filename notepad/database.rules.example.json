@@ -1,0 +1,37 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "orbit": {
+      ".read": "auth != null && (auth.uid === 'TV_UID' || auth.uid === 'OWNER_UID')",
+      "pin": {
+        ".write": "auth != null && (auth.uid === 'TV_UID' || auth.uid === 'OWNER_UID')",
+        ".validate": "newData.isNumber() && (newData.val() === 0 || newData.val() === 1 || newData.val() === 2)"
+      },
+      "ask": {
+        ".write": "auth != null && auth.uid === 'OWNER_UID'",
+        ".validate": "newData.hasChildren(['q', 'at'])",
+        "q": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 200" },
+        "at": { ".validate": "newData.val() === now" },
+        "$other": { ".validate": false }
+      },
+      "answer": {
+        ".write": "auth != null && auth.uid === 'TV_UID'",
+        ".validate": "newData.hasChildren(['say', 'at'])",
+        "say": { ".validate": "newData.isString() && newData.val().length <= 400" },
+        "at": { ".validate": "newData.isNumber()" },
+        "$other": { ".validate": false }
+      },
+      "notes": {
+        "$n": {
+          ".write": "auth != null && auth.uid === 'OWNER_UID'",
+          ".validate": "$n.matches(/^n[0-2]$/) && newData.hasChildren(['t', 's', 'at'])",
+          "t": { ".validate": "newData.isString() && newData.val().length <= 500" },
+          "s": { ".validate": "newData.isString() && newData.val().length <= 400000" },
+          "at": { ".validate": "newData.isNumber()" },
+          "$other": { ".validate": false }
+        }
+      }
+    }
+  }
+}

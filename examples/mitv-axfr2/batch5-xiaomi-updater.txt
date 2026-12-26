@@ -1,0 +1,1 @@
+com.xiaomi.mitv.updateservice   # Xiaomi app updater; reinstalls and re-enables PatchWall apps

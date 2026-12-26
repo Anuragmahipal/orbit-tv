@@ -1,0 +1,7 @@
+com.mitv.tvhome.atv              # PatchWall
+com.xiaomi.mitv.tvmanager        # "TV Manager" cleaner/booster
+com.xiaomi.mitv.manualhelp       # user manual app
+com.mitv.gallery                 # photo gallery (owner: not used)
+com.mitv.videoplayer             # USB video player (owner: not used)
+com.xiaomi.mimusic2              # USB music player (owner: not used)
+com.xiaomi.mitv.mediaexplorer    # USB file browser (owner: not used)
