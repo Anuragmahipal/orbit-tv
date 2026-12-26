@@ -3,6 +3,8 @@
 Give your Android TV a clean home screen without ads, set up by [Claude Code](https://claude.com/claude-code).
 You answer a few questions and press OK on the TV; Claude does the rest.
 
+![The home screen, with a dock of apps, a glass clock and a note with a doodle](docs/home.jpg)
+
 ## What you get
 
 - **Home screen:** your apps in one dock, over 13 wallpapers with a glass clock. Four are views from space with shooting stars, and it rains on screen when it rains outside.
@@ -11,6 +13,8 @@ You answer a few questions and press OK on the TV; Claude does the rest.
 - **Now playing:** a small island shows the song, the artist and the app.
 - **Ask:** type "something funny for tonight" on your phone, and the TV suggests three things or opens the right app.
 - **A cleaner TV:** Claude lists the preinstalled apps, and you choose which to switch off.
+
+![The screen saver, with a photo beside the wallpaper](docs/screen-saver.jpg)
 
 Only the home screen is required. Everything else is optional.
 
